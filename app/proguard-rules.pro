@@ -1,0 +1,6 @@
+-keep class com.artikos.videosave.data.model.** { *; }
+-keep class com.artikos.videosave.data.remote.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-dontwarn okhttp3.**
+-dontwarn retrofit2.**

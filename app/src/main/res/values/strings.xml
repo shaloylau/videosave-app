@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VideoSave</string>
+    <string name="save_video">Guardar video</string>
+    <string name="video_url_hint">URL del video (Facebook, Instagram, TikTok)</string>
+    <string name="note_hint">¿Por qué guardas este video?</string>
+    <string name="title_hint">Título (opcional — se detecta automáticamente)</string>
+    <string name="no_metadata_warning">No se pudo obtener el título automáticamente. Puedes ingresar uno manualmente.</string>
+    <string name="platform_login_required">Este video puede requerir iniciar sesión en %s para reproducirse.</string>
+    <string name="ai_summary_label">Resumen generado por IA</string>
+    <string name="user_note_label">Tu nota personal</string>
+    <string name="empty_state_title">Sin videos guardados</string>
+    <string name="empty_state_message">Toca el botón + para guardar tu primer video</string>
+    <string name="confirm_delete_title">¿Eliminar video?</string>
+    <string name="confirm_delete_message">Se eliminará \"%s\" de tu lista permanentemente.</string>
+    <string name="delete_confirm">Eliminar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="play_in_app">Reproducir en App</string>
+    <string name="generating_summary">Obteniendo metadatos y generando resumen con IA…</string>
+    <string name="manual_title_label">Título ingresado manualmente</string>
+    <string name="author_label">Creador</string>
+    <string name="saved_at_label">Guardado el</string>
+    <string name="back">Atrás</string>
+    <string name="delete">Eliminar</string>
+    <string name="add_video_title">Guardar Video</string>
+    <string name="detail_title">Detalle del Video</string>
+    <string name="player_title">Reproducir</string>
+    <string name="ai_chip_label">La IA generará un resumen en español automáticamente</string>
+</resources>

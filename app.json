@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "VideoSave",
+    "slug": "videosave",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.artikos.videosave",
+      "permissions": [
+        "INTERNET"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#1B6FDE"
+      },
+      "intentFilters": [
+        {
+          "action": "SEND",
+          "data": [
+            {
+              "mimeType": "text/plain"
+            }
+          ],
+          "category": [
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
+    "plugins": [],
+    "extra": {
+      "eas": {
+        "projectId": "9a225a58-a5f1-46e1-a9cf-2f3163c1755b"
+      }
+    },
+    "owner": "slautux"
+  }
+}
