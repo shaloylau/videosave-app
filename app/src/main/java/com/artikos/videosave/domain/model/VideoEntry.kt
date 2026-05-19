@@ -10,5 +10,6 @@ data class VideoEntry(
     val userNote: String,
     val aiSummary: String,
     val savedAt: Long,
-    val isTitleManual: Boolean
+    val isTitleManual: Boolean,
+    val videoType: VideoType = VideoType.OTRO
 )

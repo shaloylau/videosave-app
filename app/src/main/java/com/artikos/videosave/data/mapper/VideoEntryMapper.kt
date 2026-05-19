@@ -3,6 +3,7 @@ package com.artikos.videosave.data.mapper
 import com.artikos.videosave.data.model.VideoEntryDto
 import com.artikos.videosave.domain.model.VideoEntry
 import com.artikos.videosave.domain.model.VideoPlatform
+import com.artikos.videosave.domain.model.VideoType
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,7 +21,8 @@ class VideoEntryMapper @Inject constructor() {
         userNote = dto.userNote,
         aiSummary = dto.aiSummary,
         savedAt = dto.savedAt,
-        isTitleManual = dto.isTitleManual
+        isTitleManual = dto.isTitleManual,
+        videoType = VideoType.fromName(dto.videoType)
     )
 
     fun domainToDto(domain: VideoEntry): VideoEntryDto = VideoEntryDto(
@@ -33,6 +35,7 @@ class VideoEntryMapper @Inject constructor() {
         userNote = domain.userNote,
         aiSummary = domain.aiSummary,
         savedAt = domain.savedAt,
-        isTitleManual = domain.isTitleManual
+        isTitleManual = domain.isTitleManual,
+        videoType = domain.videoType.name
     )
 }

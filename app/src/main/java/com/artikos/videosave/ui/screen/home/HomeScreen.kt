@@ -1,27 +1,51 @@
 package com.artikos.videosave.ui.screen.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,91 +53,152 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.artikos.videosave.R
 import com.artikos.videosave.domain.model.VideoEntry
+import com.artikos.videosave.domain.model.VideoPlatform
 import com.artikos.videosave.ui.components.ConfirmDeleteDialog
-import com.artikos.videosave.ui.components.LoadingOverlay
 import com.artikos.videosave.ui.components.VideoCard
+import com.artikos.videosave.ui.components.VideoCardSkeleton
+import com.artikos.videosave.ui.components.platformColor
+import com.artikos.videosave.ui.components.platformIconRes
 import com.artikos.videosave.ui.navigation.Screen
+import com.artikos.videosave.domain.model.VideoType
+import com.artikos.videosave.ui.theme.CardDark
+import com.artikos.videosave.ui.theme.CardDarker
+import com.artikos.videosave.ui.theme.DeepNavy
+import com.artikos.videosave.ui.theme.DividerDark
+import com.artikos.videosave.ui.theme.GradientEnd
+import com.artikos.videosave.ui.theme.GradientMid
+import com.artikos.videosave.ui.theme.GradientStart
+import com.artikos.videosave.ui.theme.NeonAmber
+import com.artikos.videosave.ui.theme.NeonMint
+import com.artikos.videosave.ui.theme.NeonPurple
+import com.artikos.videosave.ui.theme.OnDark
+import com.artikos.videosave.ui.theme.OnDarkVariant
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalTextApi::class)
 @Composable
 fun HomeScreen(navController: NavController) {
     val viewModel: HomeViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedPlatform by viewModel.selectedPlatform.collectAsStateWithLifecycle()
+    val selectedVideoType by viewModel.selectedVideoType.collectAsStateWithLifecycle()
+    val platformCounts by viewModel.platformCounts.collectAsStateWithLifecycle()
+    val videoTypeCounts by viewModel.videoTypeCounts.collectAsStateWithLifecycle()
     var deleteTarget by remember { mutableStateOf<VideoEntry?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("VideoSave") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { navController.navigate(Screen.Add.createRoute()) },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Guardar video") }
-            )
-        }
-    ) { innerPadding ->
-        when (val state = uiState) {
-            is HomeUiState.Loading -> LoadingOverlay(modifier = Modifier.padding(innerPadding))
+    val totalCount = platformCounts.values.sum()
 
-            is HomeUiState.Error -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+    Scaffold(
+        containerColor = DeepNavy,
+        floatingActionButton = {
+            val isEmpty = uiState is HomeUiState.Success && (uiState as HomeUiState.Success).videos.isEmpty()
+            if (isEmpty) {
+                ExtendedFloatingActionButton(
+                    onClick = { navController.navigate(Screen.Add.createRoute()) },
+                    containerColor = NeonPurple,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(18.dp),
+                    icon = { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(22.dp)) },
+                    text = { Text("Guardar video", fontWeight = FontWeight.Bold) }
+                )
+            } else {
+                FloatingActionButton(
+                    onClick = { navController.navigate(Screen.Add.createRoute()) },
+                    containerColor = NeonPurple,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(18.dp)
                 ) {
-                    Text(
-                        text = state.message,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center
-                    )
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(26.dp))
                 }
             }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            Header(videoCount = totalCount)
 
-            is HomeUiState.Success -> {
-                AnimatedVisibility(
-                    visible = state.videos.isEmpty(),
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    EmptyStateContent(modifier = Modifier.padding(innerPadding))
-                }
+            SearchInput(query = searchQuery, onQueryChange = viewModel::onSearchChange)
 
-                AnimatedVisibility(
-                    visible = state.videos.isNotEmpty(),
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            top = innerPadding.calculateTopPadding() + 8.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 80.dp
-                        )
-                    ) {
-                        items(state.videos, key = { it.id }) { video ->
-                            VideoCard(
-                                video = video,
-                                onClick = {
-                                    navController.navigate(Screen.Detail.createRoute(video.id))
-                                },
-                                onDelete = { deleteTarget = video }
+            PlatformFilterRow(
+                platformCounts = platformCounts,
+                totalCount = totalCount,
+                selectedPlatform = selectedPlatform,
+                onSelect = viewModel::onPlatformSelect
+            )
+
+            VideoTypeFilterRow(
+                videoTypeCounts = videoTypeCounts,
+                selectedType = selectedVideoType,
+                onSelect = viewModel::onVideoTypeSelect
+            )
+
+            when (val state = uiState) {
+                is HomeUiState.Loading -> SkeletonList()
+
+                is HomeUiState.Error -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.VideoLibrary,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = state.message,
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
+                    }
+                }
+
+                is HomeUiState.Success -> {
+                    AnimatedVisibility(
+                        visible = state.videos.isEmpty(),
+                        enter = fadeIn() + slideInVertically { it / 4 },
+                        exit = fadeOut()
+                    ) {
+                        EmptyStateContent(
+                            isSearching = searchQuery.isNotBlank(),
+                            selectedPlatform = selectedPlatform
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = state.videos.isNotEmpty(),
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        VideoCarousel(
+                            videos = state.videos,
+                            onVideoClick = { navController.navigate(Screen.Detail.createRoute(it.id)) },
+                            onVideoDelete = { deleteTarget = it }
+                        )
                     }
                 }
             }
@@ -132,30 +217,452 @@ fun HomeScreen(navController: NavController) {
     }
 }
 
+// ── Skeleton loading list ──────────────────────────────────────────────────
+
 @Composable
-private fun EmptyStateContent(modifier: Modifier = Modifier) {
+private fun SkeletonList() {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(40.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ) {
+        repeat(3) {
+            VideoCardSkeleton()
+        }
+    }
+}
+
+// ── Carousel ───────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun VideoCarousel(
+    videos: List<VideoEntry>,
+    onVideoClick: (VideoEntry) -> Unit,
+    onVideoDelete: (VideoEntry) -> Unit
+) {
+    val pagerState = rememberPagerState(pageCount = { videos.size })
+
+    Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier.fillMaxSize()
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            contentPadding = PaddingValues(horizontal = 24.dp),
+            pageSpacing = 8.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        ) { page ->
+            VideoCard(
+                video = videos[page],
+                onClick = { onVideoClick(videos[page]) },
+                onDelete = { onVideoDelete(videos[page]) }
+            )
+        }
+
+        // ── Animated pill indicators ──────────────────────────────────────
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 6.dp, bottom = 100.dp)
+        ) {
+            if (videos.size <= 12) {
+                repeat(videos.size) { idx ->
+                    val active = pagerState.currentPage == idx
+                    val pillWidth by animateDpAsState(
+                        targetValue = if (active) 22.dp else 5.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "pill_$idx"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .height(5.dp)
+                            .width(pillWidth)
+                            .clip(CircleShape)
+                            .background(
+                                if (active) NeonPurple else OnDarkVariant.copy(alpha = 0.3f)
+                            )
+                    )
+                }
+            } else {
+                Text(
+                    text = "${pagerState.currentPage + 1} / ${videos.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OnDarkVariant
+                )
+            }
+        }
+    }
+}
+
+// ── Header ─────────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalTextApi::class)
+@Composable
+private fun Header(videoCount: Int) {
+    val titleGradient = Brush.linearGradient(colors = listOf(NeonPurple, NeonMint))
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(colors = listOf(GradientStart, GradientMid, GradientEnd))
+            )
+            .padding(horizontal = 20.dp, vertical = 18.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.logo),
+                contentDescription = "Save Video",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+            )
+            Column {
+                Text(
+                    text = "Save Video",
+                    style = TextStyle(
+                        brush = titleGradient,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.5).sp
+                    )
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (videoCount == 0) "Guarda tus videos favoritos"
+                           else "$videoCount ${if (videoCount == 1) "video guardado" else "videos guardados"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnDarkVariant
+                )
+            }
+        }
+    }
+}
+
+// ── Platform filter chips ──────────────────────────────────────────────────
+
+@Composable
+private fun PlatformFilterRow(
+    platformCounts: Map<VideoPlatform, Int>,
+    totalCount: Int,
+    selectedPlatform: VideoPlatform?,
+    onSelect: (VideoPlatform?) -> Unit
+) {
+    if (totalCount == 0) return
+
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.padding(vertical = 8.dp)
+    ) {
+        item {
+            PlatformChip(
+                label = "Todos",
+                count = totalCount,
+                isSelected = selectedPlatform == null,
+                color = NeonPurple,
+                iconRes = null,
+                onClick = { onSelect(null) }
+            )
+        }
+        val platformOrder = listOf(
+            VideoPlatform.INSTAGRAM, VideoPlatform.FACEBOOK,
+            VideoPlatform.TIKTOK, VideoPlatform.YOUTUBE, VideoPlatform.UNKNOWN
+        )
+        items(platformOrder.filter { platformCounts.containsKey(it) }) { platform ->
+            PlatformChip(
+                label = if (platform == VideoPlatform.UNKNOWN) "Otro" else platform.displayName,
+                count = platformCounts[platform] ?: 0,
+                isSelected = selectedPlatform == platform,
+                color = platformColor(platform),
+                iconRes = platformIconRes(platform),
+                onClick = { onSelect(platform) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlatformChip(
+    label: String,
+    count: Int,
+    isSelected: Boolean,
+    color: Color,
+    iconRes: Int?,
+    onClick: () -> Unit
+) {
+    val bgColor = if (isSelected) color.copy(alpha = 0.16f) else CardDark
+    val borderColor = if (isSelected) color else DividerDark
+    val textColor = if (isSelected) color else OnDarkVariant
+
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(bgColor)
+            .border(1.dp, borderColor, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        if (iconRes != null) {
+            Image(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                colorFilter = if (isSelected) null else ColorFilter.tint(OnDarkVariant)
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            color = textColor
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (isSelected) color.copy(alpha = 0.22f) else DividerDark)
+                .padding(horizontal = 5.dp, vertical = 1.dp)
+        ) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isSelected) color else OnDarkVariant,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+// ── Video type filter row ──────────────────────────────────────────────────
+
+@Composable
+private fun VideoTypeFilterRow(
+    videoTypeCounts: Map<VideoType, Int>,
+    selectedType: VideoType?,
+    onSelect: (VideoType?) -> Unit
+) {
+    // Only show if there are at least 2 distinct types
+    val visible = videoTypeCounts.size >= 2
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        Column {
+            // Divider label
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(3.dp)
+                        .height(12.dp)
+                        .background(NeonAmber, RoundedCornerShape(2.dp))
+                )
+                Text(
+                    text = "Categoría",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NeonAmber,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(bottom = 4.dp)
+            ) {
+                // "Todas" chip
+                item {
+                    VideoTypeChip(
+                        label = "Todas",
+                        count = videoTypeCounts.values.sum(),
+                        isSelected = selectedType == null,
+                        onClick = { onSelect(null) }
+                    )
+                }
+
+                // One chip per type present, in the order defined in the enum
+                val orderedTypes = VideoType.entries.filter { videoTypeCounts.containsKey(it) }
+                items(orderedTypes) { type ->
+                    VideoTypeChip(
+                        label = type.displayName,
+                        count = videoTypeCounts[type] ?: 0,
+                        isSelected = selectedType == type,
+                        onClick = { onSelect(type) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoTypeChip(
+    label: String,
+    count: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val bgColor     = if (isSelected) NeonAmber.copy(alpha = 0.16f) else CardDarker
+    val borderColor = if (isSelected) NeonAmber else DividerDark
+    val textColor   = if (isSelected) NeonAmber else OnDarkVariant
+
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(bgColor)
+            .border(1.dp, borderColor, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Text(
-            text = "🎬",
-            style = MaterialTheme.typography.displayMedium
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            color = textColor
         )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "Sin videos guardados",
-            style = MaterialTheme.typography.titleMedium
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (isSelected) NeonAmber.copy(alpha = 0.22f) else DividerDark)
+                .padding(horizontal = 5.dp, vertical = 1.dp)
+        ) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isSelected) NeonAmber else OnDarkVariant,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+// ── Search ─────────────────────────────────────────────────────────────────
+
+@Composable
+private fun SearchInput(query: String, onQueryChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text("Buscar videos…", color = OnDarkVariant) },
+        leadingIcon = {
+            Icon(Icons.Default.Search, contentDescription = null, tint = OnDarkVariant, modifier = Modifier.size(20.dp))
+        },
+        trailingIcon = {
+            AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Default.Clear, contentDescription = "Limpiar", tint = OnDarkVariant, modifier = Modifier.size(18.dp))
+                }
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(14.dp),
+        singleLine = true,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = NeonPurple,
+            unfocusedBorderColor = DividerDark,
+            focusedTextColor = OnDark,
+            unfocusedTextColor = OnDark,
+            cursorColor = NeonPurple,
+            focusedContainerColor = CardDark,
+            unfocusedContainerColor = CardDark
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = "Toca el botón + para guardar tu primer video de Facebook, Instagram o TikTok",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+    )
+}
+
+// ── Empty state ────────────────────────────────────────────────────────────
+
+@Composable
+private fun EmptyStateContent(isSearching: Boolean, selectedPlatform: VideoPlatform?) {
+    val iconRes: Int? = when {
+        isSearching -> null
+        selectedPlatform == VideoPlatform.INSTAGRAM -> R.drawable.ic_instagram
+        selectedPlatform == VideoPlatform.FACEBOOK  -> R.drawable.ic_facebook
+        selectedPlatform == VideoPlatform.TIKTOK    -> R.drawable.ic_tiktok
+        selectedPlatform == VideoPlatform.YOUTUBE   -> R.drawable.ic_youtube
+        else -> null
+    }
+    val title = when {
+        isSearching -> "Sin resultados"
+        selectedPlatform != null ->
+            "Sin videos de ${if (selectedPlatform == VideoPlatform.UNKNOWN) "otras plataformas" else selectedPlatform.displayName}"
+        else -> "Sin videos guardados"
+    }
+    val subtitle = when {
+        isSearching -> "No hay videos que coincidan con tu búsqueda"
+        selectedPlatform != null -> "Guarda un video de esta plataforma tocando +"
+        else -> "Toca + para guardar tu primer video de Facebook, Instagram, TikTok o YouTube"
+    }
+    val accentColor = when (selectedPlatform) {
+        null -> NeonPurple
+        else -> platformColor(selectedPlatform)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(40.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Icon in colored circle
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .background(accentColor.copy(alpha = 0.10f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (iconRes != null) {
+                    Image(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(36.dp)
+                    )
+                } else {
+                    Icon(
+                        imageVector = if (isSearching) Icons.Default.Search else Icons.Default.VideoLibrary,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = OnDark
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = OnDarkVariant,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }

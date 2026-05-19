@@ -1,8 +1,8 @@
 package com.artikos.videosave.core.di
 
 import com.artikos.videosave.BuildConfig
+import com.artikos.videosave.data.remote.gemini.GeminiApi
 import com.artikos.videosave.data.remote.noembed.NoEmbedApi
-import com.artikos.videosave.data.remote.openai.OpenAiApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -43,9 +43,9 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    @OpenAiRetrofit
-    fun provideOpenAiRetrofit(client: OkHttpClient): Retrofit = Retrofit.Builder()
-        .baseUrl("https://api.openai.com/")
+    @GeminiRetrofit
+    fun provideGeminiRetrofit(client: OkHttpClient): Retrofit = Retrofit.Builder()
+        .baseUrl("https://generativelanguage.googleapis.com/")
         .client(client)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
@@ -57,6 +57,6 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOpenAiApi(@OpenAiRetrofit retrofit: Retrofit): OpenAiApi =
-        retrofit.create(OpenAiApi::class.java)
+    fun provideGeminiApi(@GeminiRetrofit retrofit: Retrofit): GeminiApi =
+        retrofit.create(GeminiApi::class.java)
 }

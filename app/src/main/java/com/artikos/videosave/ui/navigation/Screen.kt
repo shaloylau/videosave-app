@@ -4,6 +4,8 @@ import android.net.Uri
 
 sealed class Screen(val route: String) {
 
+    object Splash : Screen("splash")
+
     object Home : Screen("home")
 
     object Add : Screen("add?sharedUrl={sharedUrl}") {

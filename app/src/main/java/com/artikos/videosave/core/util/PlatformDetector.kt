@@ -12,6 +12,8 @@ object PlatformDetector {
                 VideoPlatform.INSTAGRAM
             lower.contains("tiktok.com") || lower.contains("vm.tiktok.com") ||
                 lower.contains("vt.tiktok.com") -> VideoPlatform.TIKTOK
+            lower.contains("youtube.com") || lower.contains("youtu.be") ||
+                lower.contains("m.youtube.com") -> VideoPlatform.YOUTUBE
             else -> VideoPlatform.UNKNOWN
         }
     }

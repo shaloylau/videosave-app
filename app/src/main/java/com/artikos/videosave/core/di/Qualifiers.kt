@@ -8,4 +8,4 @@ annotation class NoEmbedRetrofit
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-annotation class OpenAiRetrofit
+annotation class GeminiRetrofit

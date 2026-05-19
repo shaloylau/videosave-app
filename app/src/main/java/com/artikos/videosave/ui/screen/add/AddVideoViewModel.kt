@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.artikos.videosave.core.util.AppResult
 import com.artikos.videosave.core.util.PlatformDetector
 import com.artikos.videosave.domain.model.VideoPlatform
+import com.artikos.videosave.domain.model.VideoType
 import com.artikos.videosave.domain.usecase.AddVideoUseCase
 import com.artikos.videosave.ui.navigation.Screen
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,6 +43,13 @@ class AddVideoViewModel @Inject constructor(
     var userNote by mutableStateOf("")
         private set
 
+    /**
+     * null = let Gemini auto-detect the category.
+     * non-null = user manually chose a category (Gemini respects it).
+     */
+    var selectedVideoType by mutableStateOf<VideoType?>(null)
+        private set
+
     val detectedPlatform: VideoPlatform
         get() = PlatformDetector.detect(urlInput)
 
@@ -57,6 +65,9 @@ class AddVideoViewModel @Inject constructor(
 
     fun onNoteChange(value: String) { userNote = value }
 
+    /** Pass null to switch back to AI auto-detection. */
+    fun onVideoTypeChange(type: VideoType?) { selectedVideoType = type }
+
     fun onSave() {
         if (urlInput.isBlank()) {
             _saveState.value = SaveState.Error("Ingresa una URL válida")
@@ -67,6 +78,7 @@ class AddVideoViewModel @Inject constructor(
             val result = addVideoUseCase(
                 url = urlInput.trim(),
                 userNote = userNote.trim(),
+                videoType = selectedVideoType,   // null → Gemini auto-detects
                 manualTitle = manualTitle.trim().takeIf { it.isNotBlank() }
             )
             _saveState.value = when (result) {

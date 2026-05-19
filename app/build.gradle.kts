@@ -19,8 +19,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val openAiApiKey = project.findProperty("OPENAI_API_KEY")?.toString() ?: ""
-        buildConfigField("String", "OPENAI_API_KEY", "\"$openAiApiKey\"")
+        val geminiApiKey = project.findProperty("GEMINI_API_KEY")?.toString() ?: ""
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
     }
 
     buildTypes {

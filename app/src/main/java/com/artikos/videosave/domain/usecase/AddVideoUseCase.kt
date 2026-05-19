@@ -2,7 +2,9 @@ package com.artikos.videosave.domain.usecase
 
 import com.artikos.videosave.core.util.AppResult
 import com.artikos.videosave.core.util.PlatformDetector
+import com.artikos.videosave.domain.model.VideoAnalysis
 import com.artikos.videosave.domain.model.VideoEntry
+import com.artikos.videosave.domain.model.VideoType
 import com.artikos.videosave.domain.repository.VideoRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -10,11 +12,16 @@ import javax.inject.Inject
 class AddVideoUseCase @Inject constructor(
     private val videoRepository: VideoRepository,
     private val fetchMetadata: FetchVideoMetadataUseCase,
-    private val generateSummary: GenerateSummaryUseCase
+    private val analyzeVideo: AnalyzeVideoUseCase
 ) {
+    /**
+     * @param videoType null → Gemini auto-detects the category.
+     *                  non-null → category is forced; Gemini only writes the summary.
+     */
     suspend operator fun invoke(
         url: String,
         userNote: String,
+        videoType: VideoType?,
         manualTitle: String? = null
     ): AppResult<VideoEntry> {
         val platform = PlatformDetector.detect(url)
@@ -41,8 +48,14 @@ class AddVideoUseCase @Inject constructor(
             }
         }
 
-        val summaryResult = generateSummary(title, platform, userNote)
-        val aiSummary = (summaryResult as? AppResult.Success)?.data ?: "Resumen no disponible."
+        val analysisResult = analyzeVideo(title, platform, userNote, videoType)
+        val analysis: VideoAnalysis = when (analysisResult) {
+            is AppResult.Success -> analysisResult.data
+            else -> VideoAnalysis(
+                videoType = videoType ?: VideoType.OTRO,
+                summary = "Resumen no disponible."
+            )
+        }
 
         val entry = VideoEntry(
             id = UUID.randomUUID().toString(),
@@ -52,9 +65,10 @@ class AddVideoUseCase @Inject constructor(
             authorName = authorName,
             thumbnailUrl = thumbnailUrl,
             userNote = userNote.trim(),
-            aiSummary = aiSummary,
+            aiSummary = analysis.summary,
             savedAt = System.currentTimeMillis(),
-            isTitleManual = isTitleManual
+            isTitleManual = isTitleManual,
+            videoType = analysis.videoType
         )
 
         videoRepository.addVideo(entry)

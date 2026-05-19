@@ -11,6 +11,7 @@ import com.artikos.videosave.ui.screen.add.AddVideoScreen
 import com.artikos.videosave.ui.screen.detail.DetailScreen
 import com.artikos.videosave.ui.screen.home.HomeScreen
 import com.artikos.videosave.ui.screen.player.PlayerScreen
+import com.artikos.videosave.ui.screen.splash.SplashScreen
 
 @Composable
 fun AppNavigation(initialSharedUrl: String? = null) {
@@ -18,11 +19,15 @@ fun AppNavigation(initialSharedUrl: String? = null) {
 
     NavHost(
         navController = navController,
-        startDestination = if (initialSharedUrl != null)
-            Screen.Add.createRoute(initialSharedUrl)
-        else
-            Screen.Home.route
+        startDestination = Screen.Splash.route
     ) {
+        composable(Screen.Splash.route) {
+            SplashScreen(
+                navController = navController,
+                initialSharedUrl = initialSharedUrl
+            )
+        }
+
         composable(Screen.Home.route) {
             HomeScreen(navController = navController)
         }
