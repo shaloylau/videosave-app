@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,10 +36,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Handyman
+import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,9 +57,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -109,23 +115,43 @@ fun HomeScreen(navController: NavController) {
         containerColor = DeepNavy,
         floatingActionButton = {
             val isEmpty = uiState is HomeUiState.Success && (uiState as HomeUiState.Success).videos.isEmpty()
+            val fabGradient = Brush.linearGradient(listOf(Color(0xFFA78BFA), NeonPurple, Color(0xFF6D28D9)))
+
             if (isEmpty) {
-                ExtendedFloatingActionButton(
-                    onClick = { navController.navigate(Screen.Add.createRoute()) },
-                    containerColor = NeonPurple,
-                    contentColor = Color.White,
-                    shape = RoundedCornerShape(18.dp),
-                    icon = { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(22.dp)) },
-                    text = { Text("Guardar video", fontWeight = FontWeight.Bold) }
-                )
-            } else {
-                FloatingActionButton(
-                    onClick = { navController.navigate(Screen.Add.createRoute()) },
-                    containerColor = NeonPurple,
-                    contentColor = Color.White,
-                    shape = RoundedCornerShape(18.dp)
+                Box(
+                    modifier = Modifier
+                        .shadow(20.dp, RoundedCornerShape(50.dp), clip = false,
+                            ambientColor = NeonPurple.copy(alpha = 0.4f),
+                            spotColor = NeonPurple.copy(alpha = 0.55f))
+                        .clip(RoundedCornerShape(50.dp))
+                        .background(fabGradient)
+                        .clickable { navController.navigate(Screen.Add.createRoute()) }
+                        .padding(horizontal = 26.dp, vertical = 16.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(26.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null,
+                            tint = Color.White, modifier = Modifier.size(22.dp))
+                        Text("Guardar video", color = Color.White,
+                            fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .shadow(20.dp, CircleShape, clip = false,
+                            ambientColor = NeonPurple.copy(alpha = 0.4f),
+                            spotColor = NeonPurple.copy(alpha = 0.55f))
+                        .size(62.dp)
+                        .clip(CircleShape)
+                        .background(fabGradient)
+                        .clickable { navController.navigate(Screen.Add.createRoute()) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Agregar",
+                        tint = Color.White, modifier = Modifier.size(29.dp))
                 }
             }
         }
@@ -135,7 +161,11 @@ fun HomeScreen(navController: NavController) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            Header(videoCount = totalCount)
+            Header(
+                videoCount = totalCount,
+                onSettingsClick = { navController.navigate("settings") },
+                onExportImportClick = { navController.navigate(Screen.ExportImport.route) }
+            )
 
             SearchInput(query = searchQuery, onQueryChange = viewModel::onSearchChange)
 
@@ -304,8 +334,13 @@ private fun VideoCarousel(
 
 @OptIn(ExperimentalTextApi::class)
 @Composable
-private fun Header(videoCount: Int) {
-    val titleGradient = Brush.linearGradient(colors = listOf(NeonPurple, NeonMint))
+private fun Header(
+    videoCount: Int,
+    onSettingsClick: () -> Unit = {},
+    onExportImportClick: () -> Unit = {}
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    val titleGradient = Brush.linearGradient(colors = listOf(Color.White, Color.White.copy(alpha = 0.85f)))
 
     Box(
         modifier = Modifier
@@ -313,37 +348,103 @@ private fun Header(videoCount: Int) {
             .background(
                 Brush.verticalGradient(colors = listOf(GradientStart, GradientMid, GradientEnd))
             )
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+            .padding(horizontal = 20.dp, vertical = 28.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        // ── Centered main content ──────────────────────────────────────────
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.logo),
+                painter = painterResource(R.drawable.icono),
                 contentDescription = "Save Video",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(130.dp)
             )
-            Column {
-                Text(
-                    text = "Save Video",
-                    style = TextStyle(
-                        brush = titleGradient,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.5).sp
+
+            Text(
+                text = "Save Video",
+                style = TextStyle(
+                    brush = titleGradient,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-1).sp
+                )
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(
+                    R.drawable.ic_tiktok,
+                    R.drawable.ic_facebook,
+                    R.drawable.ic_instagram,
+                    R.drawable.ic_youtube
+                ).forEach { iconRes ->
+                    Image(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
                     )
+                }
+            }
+
+            Text(
+                text = if (videoCount == 0) "Guarda tus videos favoritos"
+                       else "$videoCount ${if (videoCount == 1) "video guardado" else "videos guardados"}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = OnDarkVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        // ── Settings button — top right ────────────────────────────────────
+        Box(modifier = Modifier.align(Alignment.TopEnd)) {
+            IconButton(onClick = { menuExpanded = true }) {
+                Icon(
+                    Icons.Default.Settings,
+                    contentDescription = "Menú",
+                    tint = if (menuExpanded) NeonPurple else NeonMint,
+                    modifier = Modifier.size(26.dp)
                 )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = if (videoCount == 0) "Guarda tus videos favoritos"
-                           else "$videoCount ${if (videoCount == 1) "video guardado" else "videos guardados"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnDarkVariant
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                offset = DpOffset(x = (-156).dp, y = 6.dp),
+                shape = RoundedCornerShape(20.dp),
+                containerColor = CardDark,
+                border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.22f)),
+                shadowElevation = 20.dp,
+                modifier = Modifier.width(230.dp)
+            ) {
+                Spacer(Modifier.height(6.dp))
+                MenuOption(
+                    icon = Icons.Default.Handyman,
+                    iconColor = NeonMint,
+                    title = "Configuración",
+                    subtitle = "APIs y ajustes",
+                    onClick = { menuExpanded = false; onSettingsClick() }
                 )
+                Box(
+                    Modifier
+                        .padding(horizontal = 18.dp, vertical = 6.dp)
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(DividerDark)
+                )
+                MenuOption(
+                    icon = Icons.Default.ImportExport,
+                    iconColor = NeonPurple,
+                    title = "Exportar / Cargar",
+                    subtitle = "Respaldar tu lista",
+                    onClick = { menuExpanded = false; onExportImportClick() }
+                )
+                Spacer(Modifier.height(6.dp))
             }
         }
     }
@@ -663,6 +764,40 @@ private fun EmptyStateContent(isSearching: Boolean, selectedPlatform: VideoPlatf
                 color = OnDarkVariant,
                 textAlign = TextAlign.Center
             )
+        }
+    }
+}
+
+// ── Menu option item ───────────────────────────────────────────────────────
+
+@Composable
+private fun MenuOption(
+    icon: ImageVector,
+    iconColor: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(iconColor.copy(alpha = 0.13f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(20.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, color = OnDark, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = OnDarkVariant, fontSize = 11.sp)
         }
     }
 }

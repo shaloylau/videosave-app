@@ -3,6 +3,7 @@ package com.artikos.videosave.ui.screen.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.artikos.videosave.domain.model.VideoEntry
+import com.artikos.videosave.domain.model.VideoType
 import com.artikos.videosave.domain.repository.VideoRepository
 import com.artikos.videosave.domain.usecase.DeleteVideoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +34,20 @@ class DetailViewModel @Inject constructor(
         viewModelScope.launch {
             deleteVideoUseCase(id)
             onDone()
+        }
+    }
+
+    fun updateVideo(title: String, userNote: String, videoType: VideoType) {
+        viewModelScope.launch {
+            val current = _video.value ?: return@launch
+            val updated = current.copy(
+                title = title.trim(),
+                userNote = userNote.trim(),
+                videoType = videoType,
+                isTitleManual = true
+            )
+            videoRepository.updateVideo(updated)
+            _video.value = updated
         }
     }
 }

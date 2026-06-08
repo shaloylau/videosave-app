@@ -23,4 +23,6 @@ sealed class Screen(val route: String) {
         const val ARG_ENCODED_URL = "encodedUrl"
         fun createRoute(url: String) = "player/${Uri.encode(url)}"
     }
+
+    object ExportImport : Screen("export_import")
 }

@@ -20,4 +20,13 @@ class VideoLocalDataSource @Inject constructor(
         val updated = storage.readAll().filter { it.id != id }
         storage.writeAll(updated)
     }
+
+    suspend fun update(entry: VideoEntryDto) {
+        val current = storage.readAll().toMutableList()
+        val index = current.indexOfFirst { it.id == entry.id }
+        if (index >= 0) {
+            current[index] = entry
+            storage.writeAll(current)
+        }
+    }
 }

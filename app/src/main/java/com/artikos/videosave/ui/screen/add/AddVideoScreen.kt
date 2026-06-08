@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -35,7 +36,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -91,16 +91,10 @@ fun AddVideoScreen(navController: NavController) {
         containerColor = DeepNavy,
         topBar = {
             TopAppBar(
-                title = {
-                    Text("Guardar Video", fontWeight = FontWeight.Bold, color = Color.White)
-                },
+                title = { Text("Guardar Video", fontWeight = FontWeight.Bold, color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Atrás",
-                            tint = Color.White
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás", tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -112,6 +106,7 @@ fun AddVideoScreen(navController: NavController) {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 20.dp)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(Modifier.height(8.dp))
@@ -127,33 +122,17 @@ fun AddVideoScreen(navController: NavController) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                platformColor(viewModel.detectedPlatform).copy(alpha = 0.10f)
-                            )
+                            .background(platformColor(viewModel.detectedPlatform).copy(alpha = 0.10f))
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val iconRes = platformIconRes(viewModel.detectedPlatform)
                         if (iconRes != null) {
-                            Image(
-                                painter = painterResource(iconRes),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Image(painter = painterResource(iconRes), contentDescription = null, modifier = Modifier.size(20.dp))
                         }
-                        Text(
-                            text = viewModel.detectedPlatform.displayName,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = platformColor(viewModel.detectedPlatform),
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "detectado",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = NeonMint,
-                            fontWeight = FontWeight.Normal
-                        )
+                        Text(text = viewModel.detectedPlatform.displayName, style = MaterialTheme.typography.bodyMedium, color = platformColor(viewModel.detectedPlatform), fontWeight = FontWeight.Bold)
+                        Text(text = "detectado", style = MaterialTheme.typography.bodyMedium, color = NeonMint, fontWeight = FontWeight.Normal)
                     }
                     Spacer(Modifier.height(14.dp))
                 }
@@ -161,18 +140,9 @@ fun AddVideoScreen(navController: NavController) {
 
             // URL section
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(CardDark)
-                    .padding(16.dp)
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardDark).padding(16.dp)
             ) {
-                Text(
-                    text = "URL del video",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = NeonPurple,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(text = "URL del video", style = MaterialTheme.typography.labelMedium, color = NeonPurple, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = viewModel.urlInput,
@@ -186,7 +156,23 @@ fun AddVideoScreen(navController: NavController) {
                 OutlinedTextField(
                     value = viewModel.manualTitle,
                     onValueChange = viewModel::onManualTitleChange,
-                    placeholder = { Text("Título (opcional — se detecta automáticamente)", color = OnDarkVariant) },
+                    placeholder = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Título (opcional — auto en ", color = OnDarkVariant, fontSize = 12.sp)
+                            Image(
+                                painter = painterResource(com.artikos.videosave.R.drawable.ic_tiktok),
+                                contentDescription = "TikTok",
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(" y ", color = OnDarkVariant, fontSize = 12.sp)
+                            Image(
+                                painter = painterResource(com.artikos.videosave.R.drawable.ic_youtube),
+                                contentDescription = "YouTube",
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(")", color = OnDarkVariant, fontSize = 12.sp)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = darkFieldColors(NeonPurple)
@@ -195,73 +181,30 @@ fun AddVideoScreen(navController: NavController) {
 
             Spacer(Modifier.height(14.dp))
 
-            // Video type dropdown section
+            // Video type section
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(CardDark)
-                    .padding(16.dp)
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardDark).padding(16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.VideoLibrary,
-                        contentDescription = null,
-                        tint = NeonAmber,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Icon(Icons.Default.VideoLibrary, contentDescription = null, tint = NeonAmber, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Tipo de video",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NeonAmber,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Text(text = "Tipo de video", style = MaterialTheme.typography.labelMedium, color = NeonAmber, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "La IA detecta la categoría automáticamente — o elige una manualmente",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = OnDarkVariant
-                )
+                Text(text = "Elige la categoría del video", style = MaterialTheme.typography.labelSmall, color = OnDarkVariant)
                 Spacer(Modifier.height(10.dp))
-                VideoTypeDropdown(
-                    selected = viewModel.selectedVideoType,
-                    onSelect = viewModel::onVideoTypeChange
-                )
+                VideoTypeDropdown(selected = viewModel.selectedVideoType, onSelect = viewModel::onVideoTypeChange)
             }
 
             Spacer(Modifier.height(14.dp))
 
             // Note section
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(CardDark)
-                    .padding(16.dp)
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardDark).padding(16.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = NeonMint,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "¿Por qué guardas este video?",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NeonMint,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Text(text = "Descripción del video", style = MaterialTheme.typography.labelMedium, color = NeonMint, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "La IA usará tu nota para generar un resumen personalizado",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = OnDarkVariant
-                )
+                Text(text = "Agrega una descripción o nota sobre este video", style = MaterialTheme.typography.labelSmall, color = OnDarkVariant)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = viewModel.userNote,
@@ -279,25 +222,12 @@ fun AddVideoScreen(navController: NavController) {
             when (val state = saveState) {
                 is SaveState.Loading -> {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(CardDarker)
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardDarker).padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = NeonPurple,
-                            trackColor = DividerDark
-                        )
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = NeonPurple, trackColor = DividerDark)
                         Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "Analizando video, detectando categoría y generando resumen con IA…",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnDarkVariant,
-                            textAlign = TextAlign.Center
-                        )
+                        Text(text = "Guardando video…", style = MaterialTheme.typography.bodySmall, color = OnDarkVariant, textAlign = TextAlign.Center)
                     }
                     Spacer(Modifier.height(14.dp))
                 }
@@ -310,15 +240,10 @@ fun AddVideoScreen(navController: NavController) {
 
             Button(
                 onClick = viewModel::onSave,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(14.dp),
                 enabled = saveState !is SaveState.Loading,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = NeonPurple,
-                    disabledContainerColor = CardDark
-                )
+                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple, disabledContainerColor = CardDark)
             ) {
                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
@@ -334,105 +259,39 @@ fun AddVideoScreen(navController: NavController) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun VideoTypeDropdown(
-    selected: VideoType?,
-    onSelect: (VideoType?) -> Unit
-) {
+private fun VideoTypeDropdown(selected: VideoType?, onSelect: (VideoType?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    val accentColor = if (selected == null) NeonMint else NeonAmber
-    val displayText = selected?.displayName ?: "Auto (IA)"
+    val displayText = selected?.displayName ?: "Seleccionar categoría"
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = displayText,
             onValueChange = {},
             readOnly = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(),
-            leadingIcon = if (selected == null) {
-                {
-                    Icon(
-                        Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = NeonMint,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            } else null,
+            modifier = Modifier.fillMaxWidth().menuAnchor(),
             trailingIcon = {
                 Icon(
-                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp
-                                  else Icons.Default.KeyboardArrowDown,
+                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = accentColor
+                    tint = NeonAmber
                 )
             },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = accentColor,
+                focusedBorderColor = NeonAmber,
                 unfocusedBorderColor = DividerDark,
-                focusedTextColor = accentColor,
-                unfocusedTextColor = if (selected == null) NeonMint else OnDark,
-                cursorColor = accentColor,
+                focusedTextColor = NeonAmber,
+                unfocusedTextColor = if (selected == null) OnDarkVariant else OnDark,
+                cursorColor = NeonAmber,
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
-                focusedTrailingIconColor = accentColor,
+                focusedTrailingIconColor = NeonAmber,
                 unfocusedTrailingIconColor = OnDarkVariant
             ),
             shape = RoundedCornerShape(12.dp),
             singleLine = true
         )
 
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(CardDarker)
-        ) {
-            // "Auto (IA)" — null option
-            val isAutoSelected = selected == null
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = "Auto (IA)",
-                        color = if (isAutoSelected) NeonMint else OnDark,
-                        fontWeight = if (isAutoSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = NeonMint,
-                        modifier = Modifier.size(16.dp)
-                    )
-                },
-                onClick = {
-                    onSelect(null)
-                    expanded = false
-                },
-                trailingIcon = {
-                    if (isAutoSelected) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = null,
-                            tint = NeonMint,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                },
-                colors = MenuDefaults.itemColors(
-                    textColor = OnDark,
-                    leadingIconColor = NeonMint,
-                    trailingIconColor = NeonMint
-                )
-            )
-
-            // Manual category options
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.background(CardDarker)) {
             VideoType.entries.forEach { type ->
                 val isSelected = type == selected
                 DropdownMenuItem(
@@ -444,25 +303,11 @@ private fun VideoTypeDropdown(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     },
-                    onClick = {
-                        onSelect(type)
-                        expanded = false
-                    },
+                    onClick = { onSelect(type); expanded = false },
                     trailingIcon = {
-                        if (isSelected) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = NeonAmber,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                        if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = NeonAmber, modifier = Modifier.size(16.dp))
                     },
-                    colors = MenuDefaults.itemColors(
-                        textColor = OnDark,
-                        leadingIconColor = OnDarkVariant,
-                        trailingIconColor = NeonAmber
-                    )
+                    colors = MenuDefaults.itemColors(textColor = OnDark, leadingIconColor = OnDarkVariant, trailingIconColor = NeonAmber)
                 )
             }
         }

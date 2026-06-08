@@ -40,11 +40,19 @@ class AddVideoUseCase @Inject constructor(
                 isTitleManual = false
             }
             else -> {
-                title = manualTitle?.trim()?.takeIf { it.isNotBlank() }
-                    ?: "Video de ${platform.displayName}"
-                authorName = ""
-                thumbnailUrl = null
-                isTitleManual = manualTitle?.trim()?.isNotBlank() == true
+                // Si hay título manual del usuario, usarlo
+                val manual = manualTitle?.trim()?.takeIf { it.isNotBlank() }
+                if (manual != null) {
+                    title = manual
+                    authorName = ""
+                    thumbnailUrl = null
+                    isTitleManual = true
+                } else {
+                    // No hay título automático ni manual → pedir al usuario que lo escriba
+                    val errorMsg = (metadataResult as? AppResult.Error)?.message
+                        ?: "No se pudo obtener el título. Por favor escríbelo manualmente."
+                    return AppResult.Error(errorMsg)
+                }
             }
         }
 

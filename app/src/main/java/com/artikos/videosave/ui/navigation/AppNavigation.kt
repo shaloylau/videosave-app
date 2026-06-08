@@ -11,6 +11,8 @@ import com.artikos.videosave.ui.screen.add.AddVideoScreen
 import com.artikos.videosave.ui.screen.detail.DetailScreen
 import com.artikos.videosave.ui.screen.home.HomeScreen
 import com.artikos.videosave.ui.screen.player.PlayerScreen
+import com.artikos.videosave.ui.screen.settings.ExportImportScreen
+import com.artikos.videosave.ui.screen.settings.SettingsScreen
 import com.artikos.videosave.ui.screen.splash.SplashScreen
 
 @Composable
@@ -66,6 +68,14 @@ fun AppNavigation(initialSharedUrl: String? = null) {
             PlayerScreen(
                 encodedUrl = backStackEntry.arguments?.getString(Screen.Player.ARG_ENCODED_URL) ?: ""
             )
+        }
+
+        composable("settings") {
+            SettingsScreen(navController = navController)
+        }
+
+        composable(Screen.ExportImport.route) {
+            ExportImportScreen(navController = navController)
         }
     }
 }
